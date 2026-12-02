@@ -125,7 +125,7 @@
       if (!dash) document.documentElement.style.setProperty('--s', b.getAttribute('data-s'));
       document.getElementById('screens').hidden = dash;
       document.getElementById('dashboard').hidden = !dash;
-      if (dash) document.querySelectorAll('#dashboard iframe[data-src]').forEach(function (f) { if (!f.src) f.src = f.getAttribute('data-src'); });
+      if (dash) document.querySelectorAll('#dashboard iframe[data-src]').forEach(function (f) { if (!f.src) f.src = f.getAttribute('data-src') + '&t=' + Date.now(); });   // &t= = always the latest version, never an old saved copy
       history.replaceState(null, '', dash ? '#dashboard' : location.pathname + location.search);
       document.querySelectorAll('.size button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
     }

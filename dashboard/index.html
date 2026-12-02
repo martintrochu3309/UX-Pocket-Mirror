@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pocket Mirror Dashboard</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="../assets/images/icon-192.png?v=2">
   <!--
     THE POCKET MIRROR · dashboard
@@ -20,24 +20,26 @@
     @font-face { font-family: "Neue Haas Display"; src: url("../assets/fonts/nhd-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
     @font-face { font-family: "Neue Haas Display"; src: url("../assets/fonts/nhd-light.woff2") format("woff2"); font-weight: 300; font-display: swap; }
 
+    /* White, like the emails (the app itself stays dark). */
     :root {
-      color-scheme: dark;
-      --page: #0a0a0a;
-      --surface: #161616;          /* cards and charts */
-      --surface-2: #1f1f1f;
-      --line: rgba(255, 255, 255, .10);
-      --grid: #2c2c2a;
-      --axis: #383835;
-      --ink: #f2f2ef;
-      --ink-2: #c3c2b7;
-      --muted: #898781;
-      --gold: #e0b84c;             /* the 21 of the MIRROR 21 logotype only */
-      --error: #e66767;
-      --good: #0ca30c;
-      --series-1: #3987e5;         /* validated on #161616, dark: blue · orange · aqua (+ yellow for 4-slice donuts) */
-      --series-2: #d95926;
-      --series-3: #199e70;
-      --series-4: #c98500;
+      color-scheme: light;
+      --page: #ffffff;
+      --surface: #ffffff;          /* cards and charts */
+      --surface-2: #f5f5f3;
+      --line: rgba(0, 0, 0, .10);
+      --grid: #ececea;
+      --axis: #d6d6d3;
+      --ink: #111111;
+      --ink-2: #52514e;
+      --muted: #75746f;
+      --gold: #c9a227;             /* the 21 of the MIRROR 21 logotype only (same gold as in the emails) */
+      --error: #c93a3a;
+      --good: #0a7d0a;
+      --series-1: #2a78d6;         /* validated on #ffffff, light: blue · orange · aqua (+ yellow for 4-slice donuts) */
+      --series-2: #eb6834;
+      --series-3: #1baf7a;
+      --series-4: #eda100;
+      --series-1-light: #86b6ef;   /* blue step 250: "opened" behind the darker "finished" (the lightest blue that stays 2:1 on white) */
       --display: "Magistral", "Arial Narrow", Arial, sans-serif;
       --text: "Neue Haas Display", "Helvetica Neue", Arial, sans-serif;
     }
@@ -54,7 +56,7 @@
     /* ---------- login ---------- */
     .login { display: grid; place-items: center; min-height: 100dvh; padding: 24px 16px; }
     .login-card { width: min(100%, 380px); }
-    .login-card img { display: block; width: 170px; height: auto; mix-blend-mode: screen; }
+    .login-card img { display: block; width: 170px; height: auto; }
     .login-card h1 { margin: 22px 0 0; font: italic 700 32px/1 var(--display); letter-spacing: -.03em; }
     .login-card p.sub { margin: 8px 0 0; color: var(--ink-2); }
     .field { display: block; margin-top: 16px; }
@@ -74,7 +76,7 @@
     .app { max-width: 1240px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 48px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .brand img { width: 140px; height: auto; mix-blend-mode: screen; }
+    .brand img { width: 140px; height: auto; }
     .brand span { font: 700 11px/1 var(--text); letter-spacing: .2em; color: var(--muted); }
     .who { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
     .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
@@ -95,9 +97,14 @@
     .card h2 { margin: 0; font: italic 700 18px/1.15 var(--display); letter-spacing: -.02em; }
     .card .q { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
     .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .pick { height: 30px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface) no-repeat right 11px center / 10px
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E");
+      -webkit-appearance: none; appearance: none; font: 700 12px/1 var(--text); color: var(--ink); cursor: pointer; }
     .tbl-toggle { flex: none; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-2); font: 700 10px/1 var(--text); letter-spacing: .14em; }
     .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; color: var(--ink-2); font-size: 12px; }
     .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+    .legend i.mark { width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; }   /* the thin orange "reached 0:40" mark */
     .chart { position: relative; height: 260px; margin-top: 12px; }
     .chart.tall { height: 340px; }
     /* a chart with its numbered key beside it (the funnel); the key drops under the chart on narrow screens */
@@ -157,17 +164,26 @@
     th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
     th { color: var(--muted); font: 700 10px/1.2 var(--text); letter-spacing: .14em; text-transform: uppercase; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tr:hover td { background: rgba(255, 255, 255, .02); }
+    tr:hover td { background: rgba(0, 0, 0, .025); }
     .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); font-size: 11px; }
-    .pill.on { border-color: rgba(230, 103, 103, .5); color: #f0a3a3; }
-    .pill.good { border-color: rgba(12, 163, 12, .55); color: #7fd47f; }
+    .pill.on { border-color: rgba(201, 58, 58, .45); color: var(--error); }
+    .pill.good { border-color: rgba(10, 125, 10, .45); color: var(--good); }
 
     .people-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
     .people-tools input { flex: 1 1 220px; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
     .people-tools select { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
     .count { color: var(--muted); font-size: 12px; }
 
-    .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10, 10, 10, .6); z-index: 5; color: var(--ink-2); }
+    /* Who's listening: 12 squares per Mirror / episode row */
+    .dots { display: grid; grid-template-columns: repeat(12, 12px); gap: 3px; }
+    .dots i, .sq { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--grid); }
+    .dots i.done, .sq.done { background: var(--ink); }
+    .dots i.open, .sq.open { background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+    .dots.nums { margin-top: 6px; }
+    .dots.nums span { font: 700 8px/1 var(--text); letter-spacing: 0; color: var(--muted); text-align: center; }
+    .legend .sq { margin-right: 6px; vertical-align: -2px; }
+    table.listen td { vertical-align: middle; }
+    .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .7); z-index: 5; color: var(--ink-2); }
   </style>
 </head>
 <body>
@@ -175,7 +191,7 @@
   <!-- ===== sign in ===== -->
   <section class="login" id="login" hidden>
     <form class="login-card" id="login-form" novalidate>
-      <img src="../assets/images/pocket-mirror-logo.png" alt="The Pocket Mirror">
+      <img src="../assets/email/pocket-mirror-logo.png" alt="The Pocket Mirror">
       <h1>DASHBOARD</h1>
       <p class="sub">Sign in with your email and password.</p>
       <label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" required></label>
@@ -186,7 +202,7 @@
     </form>
     <!-- after a password-reset email link -->
     <form class="login-card" id="reset-form" novalidate hidden>
-      <img src="../assets/images/pocket-mirror-logo.png" alt="The Pocket Mirror">
+      <img src="../assets/email/pocket-mirror-logo.png" alt="The Pocket Mirror">
       <h1>NEW PASSWORD</h1>
       <p class="sub">Choose a new password (12 characters or more).</p>
       <label class="field"><span>New password</span><input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label>
@@ -198,7 +214,7 @@
   <!-- ===== dashboard ===== -->
   <main class="app" id="app" hidden>
     <div class="top">
-      <div class="brand"><img src="../assets/images/pocket-mirror-logo.png" alt="The Pocket Mirror"><span>DASHBOARD</span></div>
+      <div class="brand"><img src="../assets/email/pocket-mirror-logo.png" alt="The Pocket Mirror"><span>DASHBOARD</span></div>
       <div class="who"><span id="who"></span><button class="btn ghost" id="logout" type="button">Sign out</button></div>
     </div>
     <div class="controls">
@@ -212,8 +228,8 @@
     </div>
     <nav class="tabs" role="tablist" id="tabs">
       <button role="tab" type="button" data-tab="overview">Overview</button>
-      <button role="tab" type="button" data-tab="mirrors">Mirrors</button>
-      <button role="tab" type="button" data-tab="podcast">Podcast &amp; cards</button>
+      <button role="tab" type="button" data-tab="mirrors">Mirrors &amp; podcast</button>
+      <button role="tab" type="button" data-tab="listening">Who’s listening</button>
       <button role="tab" type="button" data-tab="m21"><span class="mark">MIRROR <b>21</b></span></button>
       <button role="tab" type="button" data-tab="links">Links</button>
       <button role="tab" type="button" data-tab="people">People</button>
@@ -241,7 +257,7 @@
     var css = getComputedStyle(document.documentElement);
     var C = {
       s1: css.getPropertyValue('--series-1').trim(), s2: css.getPropertyValue('--series-2').trim(),
-      s3: css.getPropertyValue('--series-3').trim(), s4: css.getPropertyValue('--series-4').trim(),
+      s3: css.getPropertyValue('--series-3').trim(), s4: css.getPropertyValue('--series-4').trim(), s1Light: css.getPropertyValue('--series-1-light').trim(),
       ink: css.getPropertyValue('--ink').trim(), ink2: css.getPropertyValue('--ink-2').trim(), muted: css.getPropertyValue('--muted').trim(),
       grid: css.getPropertyValue('--grid').trim(), axis: css.getPropertyValue('--axis').trim(), surface: css.getPropertyValue('--surface').trim()
     };
@@ -266,8 +282,8 @@
     Chart.defaults.color = C.muted;
     Chart.defaults.borderColor = C.grid;
     Chart.defaults.plugins.legend.display = false;          // our own HTML legend (text in ink, swatch beside it)
-    Chart.defaults.plugins.tooltip.backgroundColor = '#0d0d0d';
-    Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,.14)';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#ffffff';
+    Chart.defaults.plugins.tooltip.borderColor = 'rgba(0,0,0,.14)';
     Chart.defaults.plugins.tooltip.borderWidth = 1;
     Chart.defaults.plugins.tooltip.titleColor = C.ink;
     Chart.defaults.plugins.tooltip.bodyColor = C.ink2;
@@ -283,8 +299,9 @@
     function cardHTML(id, span, title, q, opts) {
       opts = opts || {};
       return '<div class="card ' + span + '"><div class="card-head"><div><h2>' + m21(title) + '</h2>' + (q ? '<p class="q">' + m21(q) + '</p>' : '') + '</div>' +
-        (opts.noTable ? '' : '<button class="tbl-toggle" type="button" data-tbl="' + id + '">TABLE</button>') + '</div>' +
-        (opts.legend ? '<div class="legend">' + opts.legend.map(function (l) { return '<span><i style="background:' + l[1] + '"></i>' + m21(esc(l[0])) + '</span>'; }).join('') + '</div>' : '') +
+        '<div class="card-tools">' + (opts.tools || '') +
+        (opts.noTable ? '' : '<button class="tbl-toggle" type="button" data-tbl="' + id + '">TABLE</button>') + '</div></div>' +
+        (opts.legend ? '<div class="legend">' + opts.legend.map(function (l) { return '<span><i' + (l[2] ? ' class="' + l[2] + '"' : '') + ' style="background:' + l[1] + '"></i>' + m21(esc(l[0])) + '</span>'; }).join('') + '</div>' : '') +
         (opts.side ? '<div class="with-side">' : '') +
         '<div class="chart' + (opts.tall ? ' tall' : '') + '" id="c-' + id + '"><canvas aria-label="' + esc(title) + '" role="img"></canvas></div>' +
         (opts.side ? opts.side + '</div>' : '') +
@@ -367,9 +384,23 @@
     var DATA = null;
     var days = +(store('pm-dash-days') || 30);
     var tab = store('pm-dash-tab') || 'overview';
+    if (tab === 'podcast') tab = 'listening';   // the old "Podcast & cards" tab became "Who's listening"
 
     /* ---------------- tabs ---------------- */
     var R = {};
+
+    // day-by-day chart: [name, field, question, colour]
+    var DAILY = {
+      'new':       ['New', 'new_people', 'People who did something in the app for the first time that day (landing-page-only visits left out).', 's1'],
+      'returning': ['Returning', 'returning', 'People who had used the app on an earlier day and came back that day.', 's2'],
+      'emails':    ['New emails', 'new_emails', 'People who gave their email that day.', 's3']
+    };
+    var dailyMetric = store('pm-dash-daily') || 'new';
+    if (!DAILY[dailyMetric]) dailyMetric = 'new';
+    document.addEventListener('change', function (e) {
+      if (e.target.id !== 'daily-pick' || !DAILY[e.target.value]) return;
+      dailyMetric = e.target.value; store('pm-dash-daily', dailyMetric); render();
+    });
 
     R.overview = function (d) {
       var k = d.kpis;
@@ -377,13 +408,18 @@
         // 1 · the four headline numbers  2 · day by day  3 · four more numbers  4 · new vs returning + funnel  5 · where people stop
         // (purchases and revenue live on the MIRROR 21 tab)
         '<div class="tiles four">' +
-          tile('People on the app', fmt(k.people), fmt(k.new_people) + ' new · ' + fmt(k.returning) + ' came back', true) +
+          // people = did something (tapped FIND MY MIRROR or further); visits that only loaded the landing page are counted apart
+          tile('People on the app', fmt(k.people), fmt(k.new_people) + ' new · ' + fmt(k.returning) + ' came back' +
+            (k.landing_only != null ? '<br>+ ' + fmt(k.landing_only) + ' only saw the landing page' : ''), true) +
           tile('Reached 0:40', fmt(k.reached_0_40), 'the email ask') +
           tile('New emails', fmt(k.new_emails), pct(k.new_emails, k.reached_0_40) + ' of those who reached 0:40') +
           tile('Mirrors finished', fmt(k.mirrors_finished)) +
         '</div>' +
         '<div class="grid" style="margin-top:14px">' +
-          cardHTML('daily', 'span-12', 'People on the app, day by day', 'New and returning people; the line is new emails.', { legend: [['New', C.s1], ['Returning', C.s2], ['New emails', C.s3]] }) +
+          cardHTML('daily', 'span-12', 'People on the app, day by day', DAILY[dailyMetric][2], {
+            tools: '<select class="pick" id="daily-pick" aria-label="Show">' + Object.keys(DAILY).map(function (key) {
+              return '<option value="' + key + '"' + (key === dailyMetric ? ' selected' : '') + '>' + DAILY[key][0] + '</option>';
+            }).join('') + '</select>' }) +
         '</div>' +
         '<div class="tiles four" style="margin-top:14px">' +
           tile('Episodes finished', fmt(k.episodes_finished)) +
@@ -392,23 +428,18 @@
           tile('FOLLOW THROUGH taps', fmt(k.follow_taps)) +
         '</div>' +
         '<div class="grid" style="margin-top:14px">' +
-          cardHTML('newret', 'span-4', 'New vs returning', 'Who used the app in this period.', { legend: [['New', C.s1], ['Returning', C.s2]] }) +
-          cardHTML('funnel', 'span-8', 'The funnel', 'People at each step. The numbers under the columns match the list.', {
+          cardHTML('funnel', 'span-12', 'The funnel', 'People at each step. The numbers under the columns match the list.', {
             side: '<ol class="key">' + d.funnel.map(function (s, i) {
               return '<li><b>' + (i + 1) + '</b><span>' + m21(esc(s.step)) + '</span><span>' + fmt(s.people) + '</span></li>';
             }).join('') + '</ol>' }) +
-          '<div class="card span-12"><h2>Where people stop</h2><p class="q">Furthest step reached, for people inactive 48 hours or more.</p>' +
-            rankRows(d.stopped.filter(function (s) { return n(s.stopped); }), function (s) { return s.step.replace(/^\d+\s/, ''); }, function (s) { return s.stopped; },
-              function (s) { return 'of ' + fmt(s.everyone) + ' who got there'; }) + '</div>' +
         '</div>';
       $('panel').innerHTML = html;
       var daily = d.daily || [];
+      // one series at a time (picked with the chips top right), each keeps its own colour
+      var dm = DAILY[dailyMetric];
       bars('daily', daily.map(function (r) { return dayLabel(r.day); }), [
-        { label: 'New', data: daily.map(function (r) { return n(r.new_people); }), color: C.s1 },
-        { label: 'Returning', data: daily.map(function (r) { return n(r.returning); }), color: C.s2 },
-        { label: 'New emails', data: daily.map(function (r) { return n(r.new_emails); }), color: C.s3, type: 'line' }
-      ], { stacked: true, xTitle: 'Day' });
-      donut('newret', ['New', 'Returning'], [n(k.new_people), n(k.returning)], [C.s1, C.s2]);
+        { label: dm[0], data: daily.map(function (r) { return n(r[dm[1]]); }), color: C[dm[3]] }
+      ], { xTitle: 'Day' });
       var f = d.funnel || [], top = n(f[0] && f[0].people);
       bars('funnel', f.map(function (s, i) { return String(i + 1); }), [{ label: 'People', data: f.map(function (s) { return n(s.people); }), color: C.s1 }], {
         xTitle: 'Step', names: f.map(function (s) { return s.step; }),
@@ -422,38 +453,117 @@
     R.mirrors = function (d) {
       var m = d.mirrors || [];
       var first = m.slice().sort(function (a, b) { return n(b.first_for) - n(a.first_for); }).filter(function (x) { return n(x.first_for); });
+      var p = d.podcast || [];
+      var PC = window.PM_CONTENT || {};
       $('panel').innerHTML =
         '<div class="grid">' +
-          cardHTML('mirrors', 'span-12', 'Mirrors 01–12', 'Opened, reached 0:40 (the email ask), finished to the end.', { legend: [['Opened', C.s1], ['Reached 0:40', C.s2], ['Finished', C.s3]], tall: true }) +
-          '<div class="card span-6"><h2>First Mirror</h2><p class="q">The Mirror people open first.</p>' +
+          cardHTML('mirrors', 'span-12', 'Mirrors 01–12', 'How many people opened each Mirror, and how many of them listened to the end. The orange mark: people who reached 0:40, the email ask (only before they give their email).',
+            { legend: [['Opened', C.s1Light], ['Finished', C.s1], ['Reached 0:40', C.s2, 'mark']], tall: true }) +
+          cardHTML('episodes', 'span-12', 'Podcast 01–12', 'How many people opened each episode, and how many of them listened to the end.',
+            { legend: [['Opened', C.s1Light], ['Finished', C.s1]], tall: true }) +
+          '<div class="card span-12"><h2>First Mirror</h2><p class="q">The Mirror people open first.</p>' +
             rankRows(first, function (x) { return 'Mirror ' + pad2(x.mirror); }, function (x) { return x.first_for; }) + '</div>' +
-          '<div class="card span-6"><h2>What comes next</h2><p class="q">The 10 most common moves from one Mirror to the next.</p>' +
-            rankRows(d.mirror_next || [], function (x) { return 'Mirror ' + pad2(x.from_mirror) + ' → ' + pad2(x.to_mirror); }, function (x) { return x.people; }) + '</div>' +
-          cardHTML('depthm', 'span-12', 'How many Mirrors people hear before they stop', 'People inactive 48 hours or more, by Mirrors finished (0–12).') +
         '</div>';
-      bars('mirrors', m.map(function (x) { return pad2(x.mirror); }), [
-        { label: 'Opened', data: m.map(function (x) { return n(x.opened); }), color: C.s1 },
-        { label: 'Reached 0:40', data: m.map(function (x) { return n(x.reached_0_40); }), color: C.s2 },
-        { label: 'Finished', data: m.map(function (x) { return n(x.finished); }), color: C.s3 }
-      ], { xTitle: 'Mirror' });
-      var dm = (d.depth && d.depth.mirrors) || [];
-      bars('depthm', dm.map(function (x) { return String(x.heard); }), [{ label: 'People who stopped', data: dm.map(function (x) { return n(x.stopped); }), color: C.s1 }], { xTitle: 'Mirrors heard' });
+      openedFinished('mirrors', 'Mirror', (PC.MIRRORS || []),
+        m.map(function (x) { return x.mirror; }), m.map(function (x) { return n(x.opened); }), m.map(function (x) { return n(x.finished); }), m.map(function (x) { return n(x.reached_0_40); }));
+      openedFinished('episodes', 'Episode', ((PC.PODCAST && PC.PODCAST.episodes) || []),
+        p.map(function (x) { return x.episode; }), p.map(function (x) { return n(x.started); }), p.map(function (x) { return n(x.finished); }), null);
     };
 
-    R.podcast = function (d) {
-      var p = d.podcast || [], de = (d.depth && d.depth.episodes) || [], cards = d.cards || [];
+    // One column per Mirror / episode: light = opened, the dark part inside it = finished (finished people are a part of those who opened).
+    // reached (Mirrors only) = a thin orange mark across each column at the "reached 0:40" level.
+    function openedFinished(id, what, content, nums, opened, finished, reached) {
+      var titles = content.reduce(function (a, x) { a[x.n] = x.title; return a; }, {});
+      var label = function (k) { return pad2(k) + (titles[k] ? ' · ' + titles[k] : ''); };
+      tables[id] = { head: [what, 'Opened'].concat(reached ? ['Reached 0:40'] : []).concat(['Finished', 'Finished %']), rows: nums.map(function (k, i) {
+        return [label(k), opened[i]].concat(reached ? [reached[i]] : []).concat([finished[i], pct(finished[i], opened[i])]); }) };
+      var host = $('c-' + id);
+      if (!opened.concat(finished).some(Boolean)) { host.innerHTML = '<div class="empty">No data for this period yet</div>'; return; }
+      var sets = [
+        { label: 'Finished', data: finished, backgroundColor: C.s1, order: 1 },
+        { label: 'Opened', data: opened, backgroundColor: C.s1Light, order: 2 }
+      ].map(function (s) { return Object.assign(s, { grouped: false, maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'start', categoryPercentage: 0.7, barPercentage: 0.9 }); });
+      if (reached) sets.push({
+        type: 'line', label: 'Reached 0:40', data: reached, order: 0, showLine: false,
+        // a horizontal dash as wide as the column (pointStyle "line" is 2 × radius wide)
+        pointStyle: 'line', pointBorderColor: C.s2, pointBackgroundColor: C.s2, pointBorderWidth: 3, pointHoverBorderWidth: 3,
+        pointRadius: function (ctx) { var b = ctx.chart.getDatasetMeta(1).data[ctx.dataIndex]; return b && b.width ? b.width / 2 : 12; },
+        pointHoverRadius: function (ctx) { var b = ctx.chart.getDatasetMeta(1).data[ctx.dataIndex]; return b && b.width ? b.width / 2 : 12; }
+      });
+      var rank = { Opened: 0, 'Reached 0:40': 1, Finished: 2 };   // tooltip order
+      charts.push(new Chart(host.querySelector('canvas'), {
+        type: 'bar',
+        data: { labels: nums.map(pad2), datasets: sets },
+        options: {
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { grid: { display: false }, border: { color: C.axis }, ticks: { color: C.muted } },
+            y: { beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { color: C.muted, precision: 0 } }
+          },
+          plugins: { tooltip: { itemSort: function (a, b) { return rank[a.dataset.label] - rank[b.dataset.label]; }, callbacks: {
+            title: function (t) { return what + ' ' + label(+t[0].label); },
+            label: function (t) {
+              var i = t.dataIndex, l = t.dataset.label;
+              return l === 'Opened' ? ' ' + fmt(opened[i]) + ' opened' : l === 'Reached 0:40' ? ' ' + fmt(reached[i]) + ' reached 0:40' : ' ' + fmt(finished[i]) + ' finished (' + pct(finished[i], opened[i]) + ')';
+            }
+          } } }
+        }
+      }));
+    }
+
+    // WHO'S LISTENING: one row per person with an email (active in the period), their whole history.
+    // Each Mirror / episode is a square: filled = finished, outline = opened but not finished, grey = not yet.
+    var listenSort = store('pm-dash-listen-sort') || 'recent';
+    var LISTEN_SORTS = [
+      ['recent', 'Last seen (newest first)'],
+      ['cards-desc', 'Cards: most first'], ['cards-asc', 'Cards: fewest first'],
+      ['mirrors-desc', 'Mirrors: most first'], ['mirrors-asc', 'Mirrors: fewest first'],
+      ['podcast-desc', 'Podcast: most first'], ['podcast-asc', 'Podcast: fewest first']
+    ];
+    R.listening = function (d) {
+      // count = finished, then opened (so "opened 3" ranks above "opened 1" when nobody finished)
+      var score = function (p, key) {
+        if (key === 'cards') return n(p.cards);
+        var done = key === 'mirrors' ? p.mirrors_done : p.episodes_done, open = key === 'mirrors' ? p.mirrors_open : p.episodes_open;
+        return (done || []).length * 100 + (open || []).length;
+      };
+      var L = (d.listeners || []).slice();
+      if (listenSort !== 'recent') {
+        var key = listenSort.split('-')[0], dir = /-asc$/.test(listenSort) ? 1 : -1;
+        L.sort(function (a, b) { return dir * (score(a, key) - score(b, key)) || (new Date(b.last_active) - new Date(a.last_active)); });
+      }
+      var has = function (arr, i) { return (arr || []).indexOf(i) >= 0; };
+      var squares = function (done, open, what) {
+        var h = '', i, st;
+        for (i = 1; i <= 12; i++) {
+          st = has(done, i) ? 'done' : has(open, i) ? 'open' : '';
+          h += '<i class="' + st + '" title="' + what + ' ' + pad2(i) + ': ' + (st === 'done' ? 'finished' : st === 'open' ? 'opened, not finished' : 'not yet') + '"></i>';
+        }
+        return '<span class="dots">' + h + '</span>';
+      };
+      var head = function () { var h = '', i; for (i = 1; i <= 12; i++) h += '<span>' + i + '</span>'; return '<span class="dots nums">' + h + '</span>'; };
+      var all12 = L.filter(function (p) { return (p.mirrors_done || []).length >= 12; }).length;
+      var podOpen = L.filter(function (p) { return (p.episodes_open || []).length || (p.episodes_done || []).length; }).length;
+      var podDone = L.filter(function (p) { return (p.episodes_done || []).length; }).length;
       $('panel').innerHTML =
-        '<div class="grid">' +
-          cardHTML('podcast', 'span-12', 'Podcast episodes 01–12', 'Started and finished, per episode.', { legend: [['Started', C.s1], ['Finished', C.s3]], tall: true }) +
-          cardHTML('depthe', 'span-6', 'Episodes heard before stopping', 'People inactive 48 hours or more, by episodes finished (0–12).') +
-          cardHTML('cards', 'span-6', 'Cards collected', 'How many people have 0, 1, 2 … 21 cards.') +
-        '</div>';
-      bars('podcast', p.map(function (x) { return pad2(x.episode); }), [
-        { label: 'Started', data: p.map(function (x) { return n(x.started); }), color: C.s1 },
-        { label: 'Finished', data: p.map(function (x) { return n(x.finished); }), color: C.s3 }
-      ], { xTitle: 'Episode' });
-      bars('depthe', de.map(function (x) { return String(x.heard); }), [{ label: 'People who stopped', data: de.map(function (x) { return n(x.stopped); }), color: C.s1 }], { xTitle: 'Episodes heard' });
-      bars('cards', cards.map(function (x) { return String(x.cards); }), [{ label: 'People', data: cards.map(function (x) { return n(x.people); }), color: C.s1 }], { xTitle: 'Cards' });
+        '<div class="card"><h2>Who’s listening</h2>' +
+          '<p class="q">Everyone who gave their email and was active in this period, with everything they’ve heard so far. ' +
+            fmt(L.length) + ' people · ' + fmt(all12) + ' finished all 12 Mirrors · ' + fmt(podOpen) + ' opened the podcast · ' + fmt(podDone) + ' finished an episode.</p>' +
+          '<div class="people-tools"><label class="count" for="ls">Sort by</label><select id="ls">' +
+            LISTEN_SORTS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === listenSort ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="legend"><span><i class="sq done"></i>Finished</span><span><i class="sq open"></i>Opened, not finished</span><span><i class="sq"></i>Not yet</span></div>' +
+          '<div class="tbl-wrap">' + (L.length ?
+            '<table class="listen"><thead><tr><th>Email</th><th>Mirrors' + head() + '</th><th>Podcast' + head() + '</th><th class="num">Cards</th><th>Last seen</th></tr></thead><tbody>' +
+            L.map(function (p) {
+              var md = (p.mirrors_done || []).length, ed = (p.episodes_done || []).length;
+              return '<tr><td>' + esc(p.email) + '</td>' +
+                '<td aria-label="' + md + ' of 12 Mirrors finished">' + squares(p.mirrors_done, p.mirrors_open, 'Mirror') + '</td>' +
+                '<td aria-label="' + ed + ' of 12 episodes finished">' + squares(p.episodes_done, p.episodes_open, 'Episode') + '</td>' +
+                '<td class="num">' + fmt(p.cards) + '</td><td>' + when(p.last_active) + '</td></tr>';
+            }).join('') + '</tbody></table>' : '<div class="empty">Nobody here for this period yet</div>') +
+          '</div></div>';
+      $('ls').addEventListener('change', function () { listenSort = this.value; store('pm-dash-listen-sort', listenSort); R.listening(d); });
     };
 
     R.m21 = function (d) {
@@ -583,8 +693,10 @@
       var newp = sum('new_people'), ret = Math.round(sum('returning') * 0.45), people = newp + ret, emails = sum('new_emails'), buys = sum('purchases');
       var reached = Math.round(emails / 0.38), m21v = Math.round(emails * 0.7), taps = Math.round(m21v * 0.4);
       var fv = [people, Math.round(people * 0.78), reached, emails, Math.round(emails * 0.82), Math.round(emails * 0.45), Math.round(emails * 0.2),
+                Math.round(emails * 0.3), Math.round(emails * 0.18),
                 Math.round(emails * 0.32), Math.round(emails * 0.24), Math.round(emails * 0.17), Math.round(emails * 0.15), taps, buys];
       var fs = ['Opened the Pocket Mirror', 'Opened a Mirror', 'Reached 0:40 (email ask)', 'Gave their email', 'Finished a Mirror', 'Finished 3+ Mirrors', 'Finished 6+ Mirrors',
+                'Opened a podcast episode', 'Finished a podcast episode',
                 'Opened Mirror 21', 'Started the Mirror 21 video', 'Watched it to the end', 'Saw LET’S FOLLOW THROUGH', 'Tapped FOLLOW THROUGH', 'Bought Mirror 21'];
       var ss = ['01 Opened the app', '02 Opened a Mirror', '03 Reached 0:40', '04 Gave their email', '05 Finished a Mirror', '06 Opened Mirror 21', '07 Started the Mirror 21 video',
                 '08 Watched the Mirror 21 video', '09 Saw LET’S FOLLOW THROUGH', '10 Tapped FOLLOW THROUGH', '11 Bought Mirror 21'];
@@ -593,7 +705,7 @@
       for (i = 1; i <= 12; i++) {
         var o = Math.round(fv[1] * 0.55 / Math.pow(i, 0.8));
         mirrors.push({ mirror: i, opened: o, reached_0_40: Math.round(o * 0.72), finished: Math.round(o * (i <= 5 ? 0.5 : 0.42)), first_for: i <= 4 ? Math.round(fv[1] * [0.34, 0.27, 0.22, 0.17][i - 1]) : 0 });
-        podcast.push({ episode: i, started: Math.round(fv[7] * 1.6 / Math.pow(i, 0.9)), finished: Math.round(fv[7] * 1.1 / Math.pow(i, 0.95)) });
+        podcast.push({ episode: i, started: Math.round(fv[9] * 1.6 / Math.pow(i, 0.9)), finished: Math.round(fv[9] * 1.1 / Math.pow(i, 0.95)) });
       }
       for (i = 0; i <= 21; i++) cards.push({ cards: i, people: Math.max(0, Math.round(emails * 0.22 * Math.exp(-i / 5))) });
       for (i = 0; i <= 12; i++) { dm.push({ heard: i, stopped: Math.round(emails * 0.5 * Math.exp(-i / 2.4)), everyone: 0 }); de.push({ heard: i, stopped: Math.round(emails * 0.6 * Math.exp(-i / 1.6)), everyone: 0 }); }
@@ -609,17 +721,25 @@
           unsubscribed: false, suggested_email: !inactive ? null : /^(09|10)/.test(step) ? 'almost: saw LET’S FOLLOW THROUGH, didn’t tap' : mh >= 12 ? 'congrats: all 12 Mirrors (podcast next)' : 'come back: Mirror ' + pad2(mh || 1) });
       }
       list.sort(function (a, b) { return a.hours_inactive - b.hours_inactive; });
+      // who's listening: Mirrors from a random first one onwards, the podcast from episode 1
+      var range = function (from, k) { var a = [], j; for (j = 0; j < k; j++) a.push(((from - 1 + j) % 12) + 1); return a; };
+      var listeners = list.slice(0, 24).map(function (p) {
+        var first = 1 + Math.floor(r() * 12), mo = Math.max(1, p.mirrors_heard), md = Math.max(r() < 0.25 ? mo - 1 : mo, 0);
+        var eo = r() < 0.45 ? Math.floor(r() * 7) : 0, ed = Math.max(eo - (r() < 0.5 ? 1 : 0), 0);
+        return { email: p.email, last_active: p.last_active, cards: p.cards, mirrors_open: range(first, mo), mirrors_done: range(first, md), episodes_open: range(1, eo), episodes_done: range(1, ed) };
+      });
       return {
         generated_at: new Date().toISOString(), days: p, currency: 'USD',
-        kpis: { people: people, new_people: newp, returning: ret, reached_0_40: reached, new_emails: emails, mirrors_finished: Math.round(emails * 2.6),
+        kpis: { people: people, landing_only: Math.round(people * 0.8), new_people: newp, returning: ret, reached_0_40: reached, new_emails: emails, mirrors_finished: Math.round(emails * 2.6),
                 episodes_finished: Math.round(emails * 1.1), cards: Math.round(emails * 5.5), m21_visits: m21v, follow_taps: taps, purchases: buys, revenue: buys * 3999 },
         daily: daily,
         funnel: fs.map(function (s, j) { return { step: s, people: fv[j] }; }),
-        stopped: ss.map(function (s, j) { return { step: s, stopped: sv[j], everyone: fv[[0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12][j]] }; }),
+        stopped: ss.map(function (s, j) { return { step: s, stopped: sv[j], everyone: fv[[0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14][j]] }; }),
+        listeners: listeners,
         mirrors: mirrors,
         mirror_next: [[1, 2, .3], [2, 3, .22], [1, 4, .14], [3, 4, .12], [4, 5, .1], [2, 1, .08], [5, 6, .07], [1, 3, .06], [6, 7, .05], [7, 8, .04]].map(function (x) { return { from_mirror: x[0], to_mirror: x[1], people: Math.round(fv[1] * x[2]) }; }),
         depth: { mirrors: dm, episodes: de }, podcast: podcast, cards: cards,
-        m21_funnel: ['Opened Mirror 21', 'Started the video', 'Watched it to the end', 'Saw LET’S FOLLOW THROUGH', 'Tapped FOLLOW THROUGH', 'Bought'].map(function (s, j) { return { step: s, people: [fv[7], fv[8], fv[9], fv[10], taps, buys][j] }; }),
+        m21_funnel: ['Opened Mirror 21', 'Started the video', 'Watched it to the end', 'Saw LET’S FOLLOW THROUGH', 'Tapped FOLLOW THROUGH', 'Bought'].map(function (s, j) { return { step: s, people: [fv[9], fv[10], fv[11], fv[12], taps, buys][j] }; }),
         m21_progress: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map(function (m) { return { mirrors_heard: m, visits: Math.round(m21v * (0.06 + 0.1 * Math.exp(-Math.abs(m - 3) / 3))), taps: Math.round(taps * (0.03 + m / 60)), bought: m >= 4 ? Math.round(buys * m / 60) : 0 }; }),
         m21_from: [{ source: 'top', opens: Math.round(m21v * .45) }, { source: 'card', opens: Math.round(m21v * .3) }, { source: 'milestone-3', opens: Math.round(m21v * .2) }, { source: 'compact', opens: Math.round(m21v * .05) }],
         links: links.map(function (l, j) { var pp = Math.round(people * [0.46, 0.27, 0.19, 0.08][j]); return { link: l, people: pp, opened_mirror: Math.round(pp * 0.78), reached_0_40: Math.round(pp * [0.45, 0.52, 0.3, 0.6][j]), emails: Math.round(pp * [0.17, 0.22, 0.09, 0.3][j]) }; }),

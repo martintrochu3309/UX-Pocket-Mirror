@@ -310,10 +310,12 @@
 
   /* ================================================================ Supabase: the journey (project Mirro21, schema "pocket")
    * Two write-only calls: pm_track (one event) and pm_identify (the email, which links this phone's journey to it).
-   * Not sent in demo mode, from a file on your computer, or from localhost (so testing doesn't count as real people).
+   * Not sent in demo mode, from a file on your computer, from localhost (so testing doesn't count as real people),
+   * or from robots: search-engine crawlers, link-preview fetchers and automated/headless browsers.
    * If the phone is offline, events wait on the phone (up to 100) and are sent on the next visit.
    */
-  var SB = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey) && !DEMO && /^https?:$/.test(location.protocol) &&
+  var IS_BOT = navigator.webdriver === true || /bot|crawl|spider|slurp|headless|lighthouse|prerender|facebookexternalhit|bingpreview/i.test(UA);
+  var SB = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey) && !DEMO && !IS_BOT && /^https?:$/.test(location.protocol) &&
     !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
   function sbCall(fn, body) {
     return fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/' + fn, {
