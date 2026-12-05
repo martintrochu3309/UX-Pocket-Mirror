@@ -712,6 +712,24 @@ html.locked body { position: fixed; inset: 0; width: 100%; }
 .m21-end-x { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--paper-ink-2); }
 .m21-end-x svg { width: 16px; height: 16px; }
 
+/* ---------- podcast card (Mirrors tab, all 12 heard, Episode 01 not yet): the Mirror 21 card's dark twin ---------- */
+.pod-card {
+  display: block; width: 100%; margin-top: 18px; padding: 20px 20px 18px; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-align: left;
+}
+.pod-card-eyebrow { display: block; font: 700 var(--fs-small)/1.3 var(--text); letter-spacing: var(--ls-label); color: var(--ink-2); }
+.pod-card-row { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.pod-card-tape { flex-shrink: 0; width: 40%; }
+.pod-card-tape img { width: 100%; height: auto; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .6)); }
+.pod-card-title { display: block; font: italic 700 var(--fs-20)/1.1 var(--display); letter-spacing: -.02em; text-transform: uppercase; text-wrap: balance; }
+.pod-card-meta { display: block; margin-top: 8px; font: 500 var(--fs-small)/1 var(--text); color: var(--ink-2); }
+.pod-card-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; margin-top: 16px; border-radius: var(--r-full);
+  background: var(--ink); color: var(--bg); font: 700 var(--fs-small)/1 var(--text); letter-spacing: var(--ls-button);
+}
+.pod-card-cta svg { width: 14px; height: 14px; }
+.pod-card:active .pod-card-cta { transform: scale(.98); }
+
 /* ---------- Mirror 21 screen ---------- */
 .m21 .m21-kicker { margin-top: 18px; color: var(--gold); }
 .m21-tag { margin: 0; font: italic 300 var(--fs-20)/1.4 var(--text); color: var(--ink-2); }
@@ -766,6 +784,21 @@ html.locked body { position: fixed; inset: 0; width: 100%; }
 /* the black button on white (the Mirror 21 doors) */
 .btn-gold.ink { background: var(--paper-ink); color: var(--paper); }
 .sheet.m21-pop .link { display: block; margin: 8px auto 0; color: var(--paper-ink-2); }
+
+/* the podcast pop-up (after a Mirror, on Cards): dark, the cassette on top with the Podcast tab's soft white glow */
+.sheet.pod-pop { padding-top: 26px; text-align: center; }
+.pod-pop-eyebrow { margin: 0; font: 700 var(--fs-small)/1 var(--text); letter-spacing: var(--ls-label); color: var(--ink-2); }
+.pod-pop-tape { position: relative; isolation: isolate; display: block; width: min(62%, 240px); margin: 18px auto 0; transition: transform .12s ease; }
+.pod-pop-tape:active { transform: scale(.97); }
+.pod-pop-tape img { width: 100%; height: auto; }
+.pod-pop-tape::before {
+  content: ""; position: absolute; z-index: -1; inset: 4% 3%; border-radius: 6% / 9%; pointer-events: none;
+  box-shadow: 0 0 30px 12px rgba(255, 255, 255, .35), 0 0 90px 30px rgba(255, 255, 255, .16);
+  animation: tapeGlow 2s ease-in-out infinite;
+}
+.sheet.pod-pop h2 { margin: 22px 0 0; font: italic 700 var(--fs-display)/1.05 var(--display); letter-spacing: -.03em; text-transform: uppercase; }
+.pod-pop-meta { margin: 8px 0 0; font: 500 var(--fs-body)/1 var(--text); color: var(--ink-2); }
+.sheet.pod-pop .btn-gold { margin-top: 22px; }
 
 /* ---------- Home top bar with MIRROR 21 (a white door) ---------- */
 /* the POCKET MIRROR logo (image) left, the MIRROR 21 logotype in a white pill right */

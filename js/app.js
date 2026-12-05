@@ -24,7 +24,7 @@
 
   var C = window.PM_CONTENT;
   var CONFIG = C.CONFIG, PATHS = C.PATHS, MIRRORS = C.MIRRORS, NUDGES = C.NUDGES, PODCAST = C.PODCAST, HOST = C.HOST;
-  var TITLES = C.TITLES || {}, TABS = C.TABS || {}, M21 = C.MIRROR21 || null, CAPTIONS = C.CAPTIONS || {};
+  var TITLES = C.TITLES || {}, TABS = C.TABS || {}, M21 = C.MIRROR21 || null, CAPTIONS = C.CAPTIONS || {}, POP = C.POPUPS || {};
   var INTRO = C.INTRO && C.INTRO.video ? C.INTRO : null;
   var app = document.getElementById('app');
   var toastEl = document.getElementById('toast');
@@ -44,7 +44,7 @@
     download: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', ' stroke-width="2.2"'),
     back15: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial">15</text>', ' stroke-width="1.7"'),
     fwd15: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial">15</text>', ' stroke-width="1.7"'),
-    // tab bar: LISTEN (headphones), COLLECT (stacked layers), EXPLORE (binoculars)
+    // tab bar: MIRRORS (headphones), CARDS (stacked layers), PODCAST (cassette)
     tabMirrors: svg('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5Zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5Z"/>', ' stroke-width="1.6"'),
     tabNudges: svg('<path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>', ' stroke-width="1.6"'),
     share: svg('<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>', ' stroke-width="1.8"'),
@@ -92,14 +92,63 @@
   function collectedCount(deck) { return NUDGES.filter(function (x) { return (!deck || x.deck === deck) && isCollected(x.id); }).length; }
   function sourceName(s) { return (s.kind === 'mirror' ? 'MIRROR ' : 'EPISODE ') + pad2(s.n); }
 
-  // Collection milestones (MIRROR21.milestones): reached and not shown yet, in priority order.
-  function milestoneKey(ms) { return ms.cards ? 'c' + ms.cards : 'd' + ms.deck; }
-  function milestonesDue() {
-    var list = (M21 && M21.milestones) || [], count = collectedCount();
-    return list.filter(function (ms) {
-      if (S.m21Shown[milestoneKey(ms)]) return false;
-      return ms.cards ? count >= ms.cards : collectedCount(ms.deck) === nudgesOf(ms.deck).length;
-    });
+  /* ================================================================ pop-ups (POPUPS in content.js): each step points one step up
+   * A pop-up is named by what set it off: 'm3' = the 3rd Mirror finished, 'e6' = Episode 06 finished (first time only).
+   *   Mirror (1st, 3rd, 6th, 9th, all 12): waits in S.popDue until the Cards tab shows it, after the new card.
+   *   Episode (02, 04, 06, 08, 10, 12): one that gives a card (02, 04, 12) waits for Cards, after the card, like a Mirror;
+   *   one without a card (06, 08, 10) rises on the player as it ends.
+   * Saved in S.popDue, so if they left before it showed (finished away from the player, left Cards too soon) it shows
+   * the next time Cards opens (an episode's also on the Podcast tab). What it says is decided when it shows.
+   */
+  var visit = { notNow: 0, hiddenAt: 0 }; // Mirror 21 "Not now" taps this visit (not saved: a fresh open is a new visit)
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) visit.hiddenAt = Date.now();
+    else if (visit.hiddenAt && Date.now() - visit.hiddenAt > 30 * 60e3) visit.notNow = 0; // back after 30+ min: a new visit
+  });
+  // the pop-up a first finish sets off, or '' (count = Mirrors heard now; n = the episode)
+  function popAfterMirror(count) {
+    return (POP.afterMirrors || []).indexOf(count) >= 0 || count === AVAILABLE.length ? 'm' + count : '';
+  }
+  function popAfterEpisode(n) { return (POP.afterEpisodes || []).indexOf(n) >= 0 ? 'e' + n : ''; }
+  // what that pop-up is right now: { kind: 'podcast', ep, eyebrow, from } · { kind: 'm21', title, line, from } · null
+  function popFor(key) {
+    var m = /^([me])(\d+)$/.exec(key || ''); if (!m) return null;
+    var at = +m[2], isEp = m[1] === 'e';
+    var all = isEp ? at === EPISODES[EPISODES.length - 1].n : at >= AVAILABLE.length;
+    var from = (isEp ? 'episode-' : 'mirror-') + (all ? 'all' : at);
+    if (!isEp) {
+      // after a Mirror: the podcast, until `podcastUntil` episodes are heard (all 12 Mirrors: until Episode 01 is heard)
+      var toM21 = all ? !!S.eps[EPISODES[0] && EPISODES[0].n] : heardEpisodes() >= (POP.podcastUntil || 3);
+      if (!toM21) {
+        var e = all ? EPISODES[0] : nextEpisode();
+        if (!e || S.eps[e.n]) return null;
+        var pc = POP.podcast || {};
+        return { kind: 'podcast', ep: e, eyebrow: pc[all ? 'all' : at] || pc.next, from: from };
+      }
+    }
+    if (!M21) return null;
+    if (!all && visit.notNow >= 2) return null; // paused for the rest of this visit (the "you've done it" ones still show)
+    var copy = (isEp ? POP.m21AfterEpisode : POP.m21) || {};
+    var t = copy[all ? 'all' : at] || copy.next || [];
+    return { kind: 'm21', title: t[0], line: t[1], from: from };
+  }
+  function popHTML(pop) {
+    return pop.kind === 'podcast' ? podcastPopHTML(pop.ep, pop.eyebrow) : m21PopHTML(pop.title, pop.line, pop.from);
+  }
+  // it rises (the sheet must already be in the page): no longer waiting
+  function openPop(pop, key) {
+    if (S.popDue === key) { S.popDue = ''; persist(); }
+    if (pop.kind === 'podcast') { openPodcastPop(); track('podcast_pop_view', { from: pop.from, episode: pop.ep.n }); }
+    else { openM21Pop(); track('m21_pop_view', { from: pop.from }); }
+  }
+  // the pop-up waiting for this Home tab (Cards: any; Podcast: an episode's), or null. Preview: ?pop=3 (Mirror) · ?pop=e6 (episode)
+  function popWaiting(tab) {
+    var q = DEMO ? String(QS.get('pop') || '') : '';
+    var key = S.popDue || (/^\d+$/.test(q) ? 'm' + q : /^e\d+$/.test(q) ? q : '');
+    if (!key || (tab === 'podcast' && key.charAt(0) !== 'e')) return null;
+    var pop = popFor(key);
+    if (!pop && S.popDue === key) { S.popDue = ''; persist(); } // nothing to show any more (e.g. Mirror 21 paused this visit)
+    return pop ? { pop: pop, key: key } : null;
   }
   var CIRC = 2 * Math.PI * 115; // ring radius 115 in a 250 viewBox
 
@@ -120,15 +169,18 @@
   var DEMO_STATE = QS.get('demo') || '';
   var DEMO = !!CONFIG.demoMode || !!DEMO_STATE;
 
-  var S = { email: '', source: '', heard: {}, eps: {}, saved: {}, m21Shown: {}, m21EndHidden: {}, pending: [], deck: '', lastPath: '', lastMirror: 0, a2hsDone: false };
+  var S = { email: '', source: '', heard: {}, eps: {}, saved: {}, popDue: '', m21EndHidden: {}, pending: [], deck: '', lastPath: '', lastMirror: 0, a2hsDone: false };
   if (!DEMO) {
     try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
   } else if (CONFIG.demoMode) {
     try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
   }
+  if (typeof S.popDue !== 'string') S.popDue = S.popDue ? 'm' + S.popDue : ''; // saved by an earlier version as a number
   if (DEMO_STATE === 'unlocked') {
     S.email = 'demo@example.com'; S.eps = { 1: true }; S.joinedAt = Date.now(); S.lastMirror = 1;
     MIRRORS.forEach(function (m) { if (m.audio) S.heard[m.n] = true; });
+    // preview: ?eps=0…12 = how many episodes are heard (default 1)
+    if (QS.has('eps')) { S.eps = {}; for (var ei = 1; ei <= +QS.get('eps'); ei++) S.eps[ei] = true; }
   }
   // Opened from the home-screen icon (iPhone keeps a separate memory there): carry the unlock over.
   // ONLY in the home-screen app itself. In Safari / WhatsApp / Instagram the ?pm=1 address is just a link that
@@ -148,7 +200,7 @@
     if (!S.email) S.email = 'home-screen';
     (QS.get('h') || '').split(',').forEach(function (n) { if (+n) S.heard[+n] = true; });
     (QS.get('e') || '').split(',').forEach(function (n) { if (+n) S.eps[+n] = true; });
-    (QS.get('s') || '').split(',').forEach(function (k) { if (/^(c\d+|d[a-z]+)$/.test(k)) S.m21Shown[k] = true; });
+    if (/^[me]\d+$/.test(QS.get('p') || '') && !S.popDue) S.popDue = QS.get('p');
     if (+QS.get('l') && !S.lastMirror) {
       S.lastMirror = +QS.get('l');
       var lm = MIRRORS.filter(function (m) { return m.n === S.lastMirror; })[0];
@@ -182,8 +234,8 @@
   function persist() { stampInstallURL(); if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
   function unlocked() { return !!S.email; }
 
-  /* ================================================================ Home tab titles (LISTEN · COLLECT · EXPLORE) */
-  // tight Magistral, one line, no reflection (the logo above already has one). parts = TITLES.x, e.g. ['', 'LISTEN']
+  /* ================================================================ Home tab titles (MIRRORS · PODCAST; CARDS has none) */
+  // tight Magistral, one line, no reflection (the logo above already has one). parts = TITLES.x, e.g. ['', 'MIRRORS']
   function markTitle(parts, label) {
     return '<h1 class="sr-only">' + esc(label) + '</h1>' +
       '<p class="tab-title" aria-hidden="true" data-fit><span>' + esc(parts.join(' ').trim()) + '</span></p>';
@@ -293,11 +345,10 @@
     if (!unlocked() || STANDALONE || DEMO_STATE) return; // DEMO_STATE: preview.html pages keep their ?demo= address
     var h = Object.keys(S.heard).filter(function (k) { return S.heard[k]; }).join(',');
     var e = Object.keys(S.eps).filter(function (k) { return S.eps[k]; }).join(',');
-    var s = Object.keys(S.m21Shown).filter(function (k) { return S.m21Shown[k]; }).join(',');
     // h = Mirrors heard, e = episodes heard (the collection follows from both), l = last Mirror played,
-    // s = Mirror 21 pop-ups already seen, j = sign-up day, d = this phone's id (so the home-screen app keeps the same journey)
+    // p = a pop-up still waiting to show, j = sign-up day, d = this phone's id (so the home-screen app keeps the same journey)
     var url = location.pathname + '?pm=1' + (h ? '&h=' + h : '') + (e ? '&e=' + e : '') +
-      (S.lastMirror ? '&l=' + S.lastMirror : '') + (s ? '&s=' + s : '') + (S.joinedAt ? '&j=' + Math.floor(S.joinedAt / 864e5) : '') +
+      (S.lastMirror ? '&l=' + S.lastMirror : '') + (S.popDue ? '&p=' + S.popDue : '') + (S.joinedAt ? '&j=' + Math.floor(S.joinedAt / 864e5) : '') +
       (S.did ? '&d=' + S.did : '') + location.hash;
     if (url === location.pathname + location.search + location.hash) return;
     try { history.replaceState(null, '', url); } catch (x) { /* ignore */ }
@@ -440,13 +491,22 @@
     var item = now.kind === 'mirror' ? mirrorBy(now.n) : episodeBy(now.n);
     var newCard = !!(item && item.card && unlocked() && !sourceDone(now.kind, now.n));
     var onPlayer = location.hash === '#/' + now.kind + '/' + now.n;
+    var playerPop = '';
     if (now.kind === 'mirror') {
-      S.heard[now.n] = true; persist();
+      var firstTime = !S.heard[now.n];
+      S.heard[now.n] = true;
+      if (firstTime && unlocked()) S.popDue = popAfterMirror(heardMirrors()) || S.popDue; // shown on Cards, after the card
+      persist();
       track('mirror_complete', { mirror: now.n });
     } else {
       var e = episodeBy(now.n), nxt = EPISODES[EPISODES.indexOf(e) + 1];
       var wasOpen = nxt ? episodeOpen(nxt) : true;
-      S.eps[now.n] = true; persist();
+      var epPop = !S.eps[now.n] && unlocked() ? popAfterEpisode(now.n) : '';
+      S.eps[now.n] = true;
+      // a card (or away from the player): it waits for Cards. No card, on the player: it rises right there (below).
+      if (epPop && (newCard || !onPlayer)) S.popDue = epPop;
+      else if (epPop) playerPop = epPop;
+      persist();
       track('episode_complete', { episode: now.n });
       if (nxt && !wasOpen && episodeOpen(nxt)) {
         toast('EPISODE ' + pad2(nxt.n) + ' UNLOCKED');
@@ -464,6 +524,18 @@
         if (screen) screen.classList.add('leaving');
         setTimeout(function () { if (location.hash === from) go(target); }, 320);
       } else toast('NEW CARD UNLOCKED');
+    }
+    // an episode without a card: the Mirror 21 pop-up rises on the player a moment after it ends
+    // (still there? it opens; they left in that moment? it waits for Cards / the Podcast tab)
+    if (playerPop) {
+      var here = location.hash;
+      setTimeout(function () {
+        var pop = popFor(playerPop);
+        if (!pop) return;
+        if (location.hash !== here || document.getElementById('m21p')) { S.popDue = playerPop; persist(); return; }
+        app.insertAdjacentHTML('beforeend', popHTML(pop));
+        requestAnimationFrame(function () { requestAnimationFrame(function () { openPop(pop, playerPop); }); });
+      }, 900);
     }
   });
 
@@ -1246,16 +1318,43 @@
         '<button type="button" class="link" data-action="cv-close">Close</button>' +
       '</section>';
   }
-  // The Mirror 21 pop-up for a collection milestone (a white door, like the other Mirror 21 cards)
-  function m21PopHTML(ms) {
+  // The Mirror 21 pop-up (a white door, like the other Mirror 21 cards). from = what showed it, e.g. mirror-3
+  // Only the "Not now" button counts towards pausing them for the visit, not a tap on the dark background.
+  function m21PopHTML(title, line, from) {
     return '<div class="dim" id="m21p-dim" data-action="m21p-close"></div>' +
       '<section class="sheet m21-pop" id="m21p" role="dialog" aria-modal="true" aria-labelledby="m21p-title" inert>' +
         '<p class="m21-pop-brand">' + M21_MARK + '</p>' +
-        '<h2 id="m21p-title">' + esc(ms.title) + '</h2>' +
-        '<p class="m21-pop-line">' + esc(ms.line) + '</p>' +
-        '<a class="btn-gold ink" href="#/mirror21" data-action="m21-open" data-from="milestone-' + milestoneKey(ms) + '">SEE ' + M21_MARK + '</a>' +
-        '<button type="button" class="link" data-action="m21p-close">Not now</button>' +
+        '<h2 id="m21p-title">' + esc(title) + '</h2>' +
+        '<p class="m21-pop-line">' + esc(line || (M21 && M21.tagline) || '') + '</p>' +
+        '<a class="btn-gold ink" href="#/mirror21" data-action="m21-open" data-from="' + esc(from) + '">SEE ' + M21_MARK + '</a>' +
+        '<button type="button" class="link" data-action="m21p-close" data-not-now data-from="' + esc(from) + '">Not now</button>' +
       '</section>';
+  }
+  function openM21Pop() {
+    var sheet = document.getElementById('m21p'); if (!sheet) return;
+    sheet.removeAttribute('inert'); sheet.classList.add('open'); document.getElementById('m21p-dim').classList.add('open');
+  }
+  // The podcast pop-up (after a Mirror, on the Cards tab): a dark sheet from the bottom, the episode's glowing cassette,
+  // its title and length, SEE THE PODCAST or Not now. eyebrow = DISCOVER THE PODCAST, YOUR NEXT EPISODE…
+  function podcastPopHTML(e, eyebrow) {
+    return '<div class="dim" id="pp-dim" data-action="pp-close"></div>' +
+      '<section class="sheet pod-pop" id="pp" role="dialog" aria-modal="true" aria-labelledby="pp-title" inert>' +
+        '<p class="pod-pop-eyebrow">' + esc(eyebrow || 'DISCOVER THE PODCAST') + '</p>' +
+        // the glowing cassette is a way in too (same as the button; kept out of the tab order so it isn't read twice)
+        '<a class="pod-pop-tape" href="#/home/podcast" data-action="pp-go" data-n="' + e.n + '" tabindex="-1" aria-hidden="true">' + cassetteImg(e, 'white') + '</a>' +
+        '<h2 id="pp-title">' + esc(e.title) + '</h2>' +
+        '<p class="pod-pop-meta">Episode ' + pad2(e.n) + ' · ' + mins(e.duration) + '</p>' +
+        '<a class="btn-gold white" href="#/home/podcast" data-action="pp-go" data-n="' + e.n + '">SEE THE PODCAST</a>' +
+        '<button type="button" class="link" data-action="pp-close">Not now</button>' +
+      '</section>';
+  }
+  function openPodcastPop() {
+    var sheet = document.getElementById('pp'); if (!sheet) return;
+    sheet.removeAttribute('inert'); sheet.classList.add('open'); document.getElementById('pp-dim').classList.add('open');
+  }
+  function closePodcastPop() {
+    var sheet = document.getElementById('pp'); if (!sheet) return;
+    sheet.classList.remove('open'); sheet.setAttribute('inert', ''); document.getElementById('pp-dim').classList.remove('open');
   }
 
   var cvCur = null;
@@ -1386,9 +1485,9 @@
     var x = item && item.card && nudgeBy(item.card);
     if (!x || !unlocked() || !sourceDone(kind, item.n)) { go('#/home'); return null; }
     var count = collectedCount();
-    // after a Mirror: into the app. After an episode, or a card that reaches a milestone: to the collection
-    // (where the Mirror 21 pop-up for that milestone is waiting).
-    var next = kind === 'mirror' && !milestonesDue().length
+    // after a Mirror: back to the Mirrors, unless a pop-up is waiting (1st, 3rd, 6th, 9th, 12th Mirror): then to Cards,
+    // where it rises once the new card has turned over. After an episode: to Cards.
+    var next = kind === 'mirror' && !S.popDue
       ? '<a class="btn-gold white" href="#/home">ENTER THE POCKET MIRROR</a>'
       : '<a class="btn-gold white" href="#/home/nudges" data-action="see-deck" data-deck="' + x.deck + '" data-id="' + x.id + '">SEE MY COLLECTION</a>';
     var html =
@@ -1419,11 +1518,23 @@
     var t = function (key, label, icon) {
       return '<a href="#/home/' + key + '"' + (tab === key ? ' aria-current="page"' : '') + '>' + icon + '<span>' + label + '</span></a>';
     };
-    return '<nav class="tabbar" aria-label="The Pocket Mirror">' + t('mirrors', TABS.mirrors || 'LISTEN', I.tabMirrors) + t('nudges', TABS.nudges || 'COLLECT', I.tabNudges) + t('podcast', TABS.podcast || 'EXPLORE', I.tabPodcast) + '</nav>';
+    // Mirrors · Podcast · Cards (each step points one step up: Mirror → Podcast → Mirror 21)
+    return '<nav class="tabbar" aria-label="The Pocket Mirror">' + t('mirrors', TABS.mirrors || 'MIRRORS', I.tabMirrors) + t('podcast', TABS.podcast || 'PODCAST', I.tabPodcast) + t('nudges', TABS.nudges || 'CARDS', I.tabNudges) + '</nav>';
   }
   function homeTop() {
     return '<div class="home-top"><img class="logo" src="assets/images/pocket-mirror-logo.png" width="640" height="91" alt="The Pocket Mirror">' +
       (M21 ? '<a class="m21-btn" href="#/mirror21" data-action="m21-open" data-from="top" aria-label="Mirror 21, the 21-step training">' + M21_MARK + '</a>' : '') + '</div>';
+  }
+  // the dark podcast card (the Mirror 21 card's dark twin, like the podcast pop-up): the whole card plays the episode
+  function podcastCard(e) {
+    var copy = PODCAST.allMirrorsCard || [];
+    return '<button type="button" class="pod-card" data-action="play-episode" data-n="' + e.n + '">' +
+      '<span class="pod-card-eyebrow">' + esc(copy[0] || 'YOU’VE LOOKED IN EVERY MIRROR') + '</span>' +
+      '<span class="pod-card-row"><span class="pod-card-tape" aria-hidden="true">' + cassetteImg(e, 'white') + '</span>' +
+        '<span class="pod-card-body"><span class="pod-card-title">' + esc(e.title) + '</span>' +
+        '<span class="pod-card-meta">Episode ' + pad2(e.n) + ' · ' + mins(e.duration) + '</span></span></span>' +
+      '<span class="pod-card-cta">' + I.play + esc(copy[1] || 'PLAY EPISODE ' + pad2(e.n)) + '</span>' +
+    '</button>';
   }
   function allMirrorsHeard() { return AVAILABLE.length > 0 && AVAILABLE.every(function (m) { return S.heard[m.n]; }); }
 
@@ -1436,10 +1547,12 @@
       var heard = Object.keys(S.heard).filter(function (k) { return S.heard[k]; }).length;
       body =
         homeTop() +
-        markTitle(TITLES.mirrors || ['', 'LISTEN'], 'Listen: the 12 Mirrors') +
+        markTitle(TITLES.mirrors || ['', 'MIRRORS'], 'Mirrors: the 12 Mirrors') +
         tabProgress(heard, CONFIG.totalMirrors, 'HEARD', 'Mirrors heard') +
         a2hsCardHTML() +
-        (allMirrorsHeard() && M21 ? m21Card(((M21.cards || {}).allMirrors || [])[0], ((M21.cards || {}).allMirrors || [])[1]) : '') +
+        // all 12 heard: on to Episode 01 if it isn't heard yet, otherwise to Mirror 21
+        (!allMirrorsHeard() ? '' : EPISODES[0] && !S.eps[EPISODES[0].n] ? podcastCard(EPISODES[0])
+          : M21 ? m21Card(((M21.cards || {}).allMirrors || [])[0], ((M21.cards || {}).allMirrors || [])[1]) : '') +
         '<ul class="mirror-list">' + MIRRORS.map(mirrorRow).join('') + '</ul>' +
         (DEMO ? '<button type="button" class="link demo-reset" data-action="start-over">Start over (demo)</button>' : '');
       extra = a2hsSheetHTML();
@@ -1463,7 +1576,7 @@
       }).join('');
       body =
         homeTop() +
-        '<h1 class="sr-only">Collect: the ' + total + ' nudge cards</h1>' +
+        '<h1 class="sr-only">Cards: the ' + total + ' nudge cards</h1>' +
         // 13 OF 21 COLLECTED: the 21 segments in their three decks; the middle card's segment stands taller
         '<div class="tab-progress arc-progress"><span>' + got + ' OF ' + total + ' COLLECTED</span>' +
           '<div class="segs" role="progressbar" aria-label="Cards collected" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + got + '">' + segs + '</div></div>' +
@@ -1486,20 +1599,15 @@
         '</div>' +
         // what the middle card is: yours (tap to save it) or not yet (tap to hear what unlocks it)
         '<button type="button" class="arc-info" data-arc-info></button>';
-      var due = milestonesDue();
-      extra = nudgeSheetHTML(true) + (due.length ? m21PopHTML(due[0]) : '');
+      // a pop-up waiting after a Mirror or an episode (preview: ?demo=unlocked&pop=3 · &pop=e4)
+      var wait = popWaiting('nudges');
+      extra = nudgeSheetHTML(true) + (wait ? popHTML(wait.pop) : '');
       mount = function () {
         track('nudges_view', { collected: got });
-        // a collection milestone: the Mirror 21 pop-up rises a moment after the tab opens (once per milestone)
-        var popT = due.length ? setTimeout(function () {
-          due.forEach(function (ms) { S.m21Shown[milestoneKey(ms)] = true; }); // two at once: only the first shows, both count as seen
-          persist();
-          var sheet = document.getElementById('m21p'); if (!sheet) return;
-          sheet.removeAttribute('inert'); sheet.classList.add('open'); document.getElementById('m21p-dim').classList.add('open');
-          track('m21_milestone_view', { milestone: milestoneKey(due[0]) });
-        }, 1200) : 0;
+        // it rises a moment after the tab opens, once the new card has turned over (never on top of it)
+        var popT = wait ? setTimeout(function () { openPop(wait.pop, wait.key); }, flipId ? 2000 : 1200) : 0;
         var stopArc = mountArc(arc, startAt), unlock = lockPage();
-        return function () { clearTimeout(popT); stopArc(); unlock(); }; // left before the pop-up rose: it waits for the next visit
+        return function () { clearTimeout(popT); stopArc(); unlock(); }; // left before it rose: it waits for the next time Cards opens
       };
     }
 
@@ -1514,7 +1622,7 @@
       // frosted with a lock = not open yet. Under it: the middle one's title, length and what comes next.
       body =
         homeTop() +
-        markTitle(TITLES.podcast || ['', 'EXPLORE'], 'Explore: ' + PODCAST.name + ' podcast') +
+        markTitle(TITLES.podcast || ['', 'PODCAST'], 'Podcast: ' + PODCAST.name) +
         tabProgress(epsHeard, epsTotal, 'HEARD', 'Episodes heard') +
         '<div class="tapes" data-tapes tabindex="0" role="listbox" aria-label="Episodes. Swipe or use the arrow keys; Enter plays the middle one.">' + all.map(function (e, i) {
           var st = epState(e);
@@ -1530,8 +1638,12 @@
           '<h2 class="tape-title" data-tape-title></h2><p class="tape-meta" data-tape-meta></p>' +
           '<p class="tape-hint" data-tape-hint></p>' +
         '</div>';
+      // an episode's Mirror 21 pop-up still waiting (they left the player before it rose): it shows here too
+      var epWait = popWaiting('podcast');
+      extra = epWait ? popHTML(epWait.pop) : '';
       mount = function () {
         track('podcast_view');
+        var epPopT = epWait ? setTimeout(function () { openPop(epWait.pop, epWait.key); }, 1200) : 0;
         var stage = app.querySelector('[data-tapes]'), els = [].slice.call(stage.querySelectorAll('.tape')), cur = -1;
         var hint = app.querySelector('[data-tape-hint]');
         var playingNow = function (e) { return now && now.kind === 'episode' && now.n === e.n && !audio.paused && !audio.ended; };
@@ -1564,7 +1676,7 @@
         });
         podcastSync = function () { if (cur >= 0) info(cur); }; // play / pause changes the line under it
         var unlock = lockPage();
-        return function () { podcastSync = null; swipe.stop(); unlock(); };
+        return function () { clearTimeout(epPopT); podcastSync = null; swipe.stop(); unlock(); };
       };
     }
 
@@ -1594,8 +1706,8 @@
         scrubHTML('episode', e, 0) +
         transportHTML('episode', e.n) +
         (nxt && !episodeOpen(nxt) ? '<p class="next-lock" data-next-lock>' + I.lock + 'Finish this one to open ' + pad2(nxt.n) + '</p>' : '') +
-        // Mirror 21 card once the episode is heard; its ✕ hides it for this episode only
-        (M21 ? '<div class="m21-end" data-m21-end hidden>' + m21Card(((M21.cards || {}).episodeEnd || [])[0] || 'READY FOR MORE?', ((M21.cards || {}).episodeEnd || [])[1], 'compact') +
+        // Mirror 21 card once the episode is heard, from the second episode on; its ✕ hides it for this episode only
+        (M21 && EPISODES.indexOf(e) > 0 ? '<div class="m21-end" data-m21-end hidden>' + m21Card(((M21.cards || {}).episodeEnd || [])[0] || 'READY FOR MORE?', ((M21.cards || {}).episodeEnd || [])[1], 'compact') +
           '<button type="button" class="m21-end-x" data-action="m21-end-close" data-n="' + e.n + '" aria-label="Close">' + I.close + '</button></div>' : '') +
         '<div class="player-foot solo"><p class="sound-hint">' + I.phones + 'Best with sound</p></div>' +
       '</section>';
@@ -1822,11 +1934,12 @@
     },
     'film-skip': function () { finishFilm('skip'); },
     'follow-close': function () { closeFollow(); track('m21_follow_close'); },
-    'm21p-close': function () {
+    'm21p-close': function (el) {
       var sheet = document.getElementById('m21p'); if (!sheet) return;
       sheet.classList.remove('open'); sheet.setAttribute('inert', '');
       document.getElementById('m21p-dim').classList.remove('open');
-      track('m21_milestone_dismiss');
+      if (el.hasAttribute('data-not-now')) visit.notNow++; // two in one visit pause Mirror 21 pop-ups until the next visit
+      track('m21_pop_dismiss', { from: el.getAttribute('data-from') || '', not_now: el.hasAttribute('data-not-now') });
     },
     'see-deck': function (el) {
       var p = PATHS.filter(function (x) { return x.deck === el.getAttribute('data-deck'); })[0];
@@ -1853,6 +1966,8 @@
       });
     },
     'ns-close': function () { closeNudgeSheet(); },
+    'pp-close': function () { closePodcastPop(); track('podcast_pop_dismiss'); },
+    'pp-go': function (el) { track('podcast_pop_go', { episode: +el.getAttribute('data-n') }); }, // the link opens the Podcast tab
     'm21-open': function (el) { track('m21_open', { from: el.getAttribute('data-from') || '' }); },
     'close-gate': function () { closeGate(); },
     'a2hs-x': function () { track('a2hs_dismiss'); hideA2hsCard(); },
@@ -1883,7 +1998,7 @@
     },
     'start-over': function () {
       audio.pause(); audio.removeAttribute('src'); now = null;
-      S.email = ''; S.heard = {}; S.eps = {}; S.saved = {}; S.m21Shown = {}; S.m21EndHidden = {}; S.pending = []; S.deck = ''; S.arcCard = ''; S.arcFlip = ''; S.introSeen = false; S.lastPath = ''; S.joinedAt = 0; S.lastMirror = 0; S.a2hsDone = false;
+      S.email = ''; S.heard = {}; S.eps = {}; S.saved = {}; S.popDue = ''; S.m21EndHidden = {}; S.pending = []; S.deck = ''; S.arcCard = ''; S.arcFlip = ''; S.introSeen = false; S.lastPath = ''; S.joinedAt = 0; S.lastMirror = 0; S.a2hsDone = false;
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (x) { /* ignore */ } // drop the home-screen unlock
       go('#/');
     },

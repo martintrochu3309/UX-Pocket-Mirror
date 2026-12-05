@@ -154,6 +154,8 @@ window.PM_CONTENT = {
   PODCAST: {
     name: 'THE MIRROR',
     tagline: 'Turning knowing into doing.',
+    // the card on the Mirrors tab once all 12 Mirrors are heard, while Episode 01 isn't yet (after that: the Mirror 21 card)
+    allMirrorsCard: ['YOU’VE LOOKED IN EVERY MIRROR', 'PLAY EPISODE 01'],
     cassette: 'assets/images/cassettes/ep-{n}-{colour}.webp',
     cassetteFallback: 'assets/images/cassettes/cassette-{colour}.webp',
     episodes: [
@@ -176,11 +178,48 @@ window.PM_CONTENT = {
    * title = [gold part, white part] (leave the gold part '' for an all-white title)
    */
   TITLES: {
-    mirrors: ['', 'LISTEN'],
-    nudges:  ['', 'COLLECT'],
-    podcast: ['', 'EXPLORE']
+    mirrors: ['', 'MIRRORS'],
+    nudges:  ['', 'CARDS'],
+    podcast: ['', 'PODCAST']
   },
-  TABS: { mirrors: 'LISTEN', nudges: 'COLLECT', podcast: 'EXPLORE' },
+  // the tab bar, in this order: Mirrors · Podcast · Cards
+  TABS: { mirrors: 'MIRRORS', podcast: 'PODCAST', nudges: 'CARDS' },
+
+  /* ------------------------------------------------------------- pop-ups: each step points one step up
+   * Mirror → Podcast → Mirror 21.
+   * After a Mirror (counted: the 1st, 3rd, 6th, 9th one finished): the new card, then the Cards tab, where the
+   *   podcast pop-up rises once the card has turned over. Once someone has heard `podcastUntil` episodes,
+   *   these become the Mirror 21 pop-up instead.
+   * After the last Mirror (all 12 heard): "you've done it" → Episode 01 if it isn't heard yet, otherwise Mirror 21.
+   * After Episodes 02, 04, 06, 08, 10, 12: the Mirror 21 pop-up.
+   * Mirror 21 pop-ups: two "Not now" taps in one visit pause them for the rest of that visit
+   *   (a visit = the app opened, or back after 30+ minutes away). The "you've done it" ones still show.
+   */
+  POPUPS: {
+    afterMirrors: [1, 3, 6, 9],
+    podcastUntil: 3,
+    // podcast pop-up: the small grey line on top (the title and length are the episode's own)
+    podcast: {
+      1:    'DISCOVER THE PODCAST',
+      next: 'YOUR NEXT EPISODE',
+      6:    'HALFWAY THERE · 6 OF 12 MIRRORS',
+      all:  'YOU’VE DONE ALL 12 MIRRORS'
+    },
+    // Mirror 21 pop-up after a Mirror: [title, line]
+    m21: {
+      next: ['READY FOR MORE?', '21 steps. One change. Kevin with you every step.'],
+      6:    ['YOU’RE HALFWAY THERE.', '6 of 12 Mirrors heard. Now take one change all the way, with Kevin.'],
+      all:  ['YOU’VE DONE IT.', 'All 12 Mirrors heard. Now live it in 21 steps, with Kevin.']
+    },
+    // After these episodes (first time heard): the Mirror 21 pop-up. Episodes with a card show it on Cards after the
+    // card; episodes without one show it on the player as they end.
+    afterEpisodes: [2, 4, 6, 8, 10, 12],
+    m21AfterEpisode: {
+      next: ['YOU KNOW. NOW DO.', '21 steps. One change. Kevin with you every step.'],
+      6:    ['HALFWAY THROUGH THE PODCAST.', '6 of 12 episodes heard. Now take one change all the way, with Kevin.'],
+      all:  ['YOU’VE HEARD THE WHOLE PODCAST.', 'All 12 episodes. Now live it in 21 steps, with Kevin.']
+    }
+  },
 
   /* ------------------------------------------------------------- Mirror 21 (the $39.99 course)
    * Never before the email. After the email it is always one tap away:
@@ -198,18 +237,6 @@ window.PM_CONTENT = {
       episodeEnd: ['READY FOR MORE?', '21 steps. One change. Kevin with you every step.'],
       afterNudge: 'Want Kevin with you for 21 steps?'
     },
-    // Collection milestones: a pop-up on the 21 NUDGES tab, once each, with a SEE MIRROR 21 button.
-    // cards: N  = when the Nth card is collected · deck: 'white' | 'black' | 'gold' = when that deck is complete.
-    // Listed in order of priority: if two happen at once, only the first one in this list shows.
-    milestones: [
-      { cards: 21,     title: 'ALL 21 COLLECTED.',    line: 'Now live them: 21 steps with Kevin.' },
-      { deck: 'white', title: 'AWARENESS COMPLETE.',  line: 'That’s Steps 01–07 of Mirror 21: SEE IT. Live them with Kevin.' },
-      { deck: 'black', title: 'ACCEPTANCE COMPLETE.', line: 'Steps 08–14 of Mirror 21: OWN IT.' },
-      { deck: 'gold',  title: 'ACTION COMPLETE.',     line: 'Steps 15–21 of Mirror 21: CHANGE IT.' },
-      { cards: 14,     title: '14 OF 21.',            line: 'Two thirds there.' },
-      { cards: 7,      title: '7 OF 21.',             line: 'Change doesn’t come from collecting. It comes from doing.' },
-      { cards: 3,      title: '3 NUDGES IN.',         line: 'You’ve started something. Mirror 21 turns it into one real change.' }
-    ],
     tagline: '21 steps. One change. Kevin with you every step.',
     // The Mirror 21 page (white, one screen, no scrolling): headline, line, the phones picture, the points,
     // START MIRROR 21 (Kevin's video; at its end LET'S FOLLOW THROUGH rises over it → url).

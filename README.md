@@ -51,10 +51,12 @@ Prefer a weekly drip? Set `podcastUnlock: 'weekly'` (one new episode every `podc
 Never before the email, so the free part feels like a gift. After the email it is always one tap away:
 
 1. **MIRROR 21 button**, top right of every Home tab (always).
-2. **Big card on 12 MIRRORS** once someone has heard every available Mirror: "You've looked in every Mirror. Now live it in 21 steps."
-3. **Card at the end of every podcast episode:** "Ready for more?"
+2. **Big card on the Mirrors tab** once someone has heard every available Mirror: "You've looked in every Mirror". If Episode 01 isn't heard yet it's a dark podcast card (PLAY EPISODE 01, `PODCAST.allMirrorsCard`); after that, the white Mirror 21 card.
+3. **Card at the end of every podcast episode from Episode 02 on:** "Ready for more?"
 4. **Line after saving a nudge** from the 21 NUDGES tab: "Want Kevin with you for 21 steps?"
-5. **Milestone pop-ups** on the 21 NUDGES tab (3, 7, 14, 21 cards and each finished deck): `MIRROR21.milestones`.
+5. **Pop-ups after Mirrors**, on the Cards tab once the new card has turned over (`POPUPS` in content.js). After the 1st, 3rd, 6th and 9th Mirror: the podcast pop-up (the next episode's cassette), which becomes a Mirror 21 pop-up once 3 episodes are heard. After all 12: "You've done it", pointing to Episode 01 if it isn't heard yet, otherwise to Mirror 21. 6. **Mirror 21 pop-up after Episodes 02, 04, 06, 08, 10, 12** (first time heard). Episodes with a card (02, 04, 12) show it on Cards after the card; the others show it on the player as the episode ends. 06 says "halfway through the podcast", 12 "you've heard the whole podcast".
+
+Two "Not now" taps in one visit pause the Mirror 21 pop-ups until the next visit (the "you've done it" ones at the very end still show). Preview: `index.html?demo=unlocked&pop=3&eps=0#/home/nudges` (`pop` = which Mirror was just finished, or `e4` for an episode; `eps` = episodes heard).
 
 The MIRROR 21 button and cards are **white**, the only white things in the dark app. They open the **Mirror 21 page**: one white screen that never scrolls, on any phone (the phones picture shrinks on short phones so the rest always fits):
 
