@@ -173,6 +173,7 @@
     .people-tools input { flex: 1 1 220px; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
     .people-tools select { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
     .count { color: var(--muted); font-size: 12px; }
+    td .sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
 
     /* Who's listening: 12 squares per Mirror / episode row */
     .dots { display: grid; grid-template-columns: repeat(12, 12px); gap: 3px; }
@@ -219,6 +220,8 @@
     </div>
     <div class="controls">
       <div class="chips" role="group" aria-label="Period" id="period">
+        <!-- 1 day = since midnight today (UTC, the database's clock) -->
+        <button type="button" data-days="1">TODAY</button>
         <button type="button" data-days="7">7 DAYS</button>
         <button type="button" data-days="30">30 DAYS</button>
         <button type="button" data-days="90">90 DAYS</button>
@@ -273,6 +276,11 @@
       catch (e) { return (n(cents) / 100).toFixed(2) + ' ' + (cur || ''); }
     }
     function dayLabel(d) { var x = new Date(d + 'T00:00:00'); return x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+    // 12/10/26 · 3:40 PM (the reminder emails' dates, month first)
+    function usDate(ts) { var x = new Date(ts); return pad2(x.getMonth() + 1) + '/' + pad2(x.getDate()) + '/' + String(x.getFullYear()).slice(2); }
+    function usTime(ts) { return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+    // how long between two moments: 25 min · 18h · 3 days
+    function gap(a, b) { var h = (new Date(b) - new Date(a)) / 36e5; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? Math.round(h) + 'h' : Math.round(h / 24) + ' days'; }
     function when(ts) { if (!ts) return '–'; var x = new Date(ts); return x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + x.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
     function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
@@ -383,7 +391,7 @@
     /* ---------------- state ---------------- */
     var DATA = null;
     var days = +(store('pm-dash-days') || 30);
-    var tab = store('pm-dash-tab') || 'overview';
+    var tab = new URLSearchParams(location.search).get('tab') || store('pm-dash-tab') || 'overview';   // ?tab=people opens on that tab
     if (tab === 'podcast') tab = 'listening';   // the old "Podcast & cards" tab became "Who's listening"
 
     /* ---------------- tabs ---------------- */
@@ -615,7 +623,7 @@
         '<div class="card"><h2>People</h2><p class="q">Everyone who gave their email and was active in this period. Times are your local time.</p>' +
           '<div class="people-tools">' +
             '<input type="search" id="pq" placeholder="Search email, link or step" value="' + esc(peopleQuery) + '">' +
-            '<select id="pf"><option value="all">Everyone</option><option value="inactive">Inactive 48h+</option><option value="remind">Reminder candidates</option><option value="almost">Almost bought</option><option value="bought">Bought</option></select>' +
+            '<select id="pf"><option value="all">Everyone</option><option value="inactive">Inactive 48h+</option><option value="remind">Reminder candidates</option><option value="emailed">Emailed</option><option value="notback">Emailed, not back yet</option><option value="almost">Almost bought</option><option value="bought">Bought</option></select>' +
             '<button class="btn ghost" id="csv" type="button">Download CSV</button>' +
             '<span class="count" id="pc"></span>' +
           '</div><div class="tbl-wrap" id="ptable"></div></div>';
@@ -623,12 +631,20 @@
       var draw = function () {
         var rows = peopleRows(d);
         $('pc').textContent = fmt(rows.length) + ' people';
-        $('ptable').innerHTML = rows.length ? '<table><thead><tr><th>Email</th><th>Link</th><th>Furthest step</th><th class="num">Mirrors</th><th class="num">Episodes</th><th class="num">Cards</th><th class="num">M21 visits</th><th>Last active</th><th>Status</th><th>Suggested email</th></tr></thead><tbody>' +
+        $('ptable').innerHTML = rows.length ? '<table><thead><tr><th>Email</th><th>Link</th><th>Furthest step</th><th class="num">Mirrors</th><th class="num">Episodes</th><th class="num">Cards</th><th class="num">M21 visits</th><th>Last active</th><th>Status</th><th>Last email sent</th><th>Came back</th><th>Suggested email</th></tr></thead><tbody>' +
           rows.map(function (p) {
             var status = p.bought_at ? '<span class="pill good">Bought</span>' : p.unsubscribed ? '<span class="pill">Unsubscribed</span>' : p.inactive_48h ? '<span class="pill on">Inactive ' + Math.floor(n(p.hours_inactive) / 24) + 'd</span>' : '<span class="pill">Active</span>';
+            // the last reminder email: its name, when (12/10/26 · 3:40 PM), how many so far
+            var sent = p.last_email_at ? esc(p.last_email || 'Email') + '<div class="sub">' + usDate(p.last_email_at) + ' · ' + usTime(p.last_email_at) +
+              (n(p.emails_sent) > 1 ? ' · ' + fmt(p.emails_sent) + ' sent' : '') + '</div>' : '–';
+            // after it: back in the app (when, how long after, and whether through the email's button), or not yet
+            var back = !p.last_email_at ? '–'
+              : p.came_back_at ? '<span class="pill good">Yes</span><div class="sub">' + usDate(p.came_back_at) + ' · ' + gap(p.last_email_at, p.came_back_at) + ' later' +
+                  (p.came_back_from_email ? ' · from the email' : '') + '</div>'
+              : '<span class="pill">Not yet</span><div class="sub">' + gap(p.last_email_at, Date.now()) + ' since</div>';
             return '<tr><td>' + esc(p.email) + '</td><td>' + esc(p.link) + '</td><td>' + m21(esc(String(p.furthest_step).replace(/^\d+\s/, ''))) + '</td>' +
               '<td class="num">' + fmt(p.mirrors_heard) + '</td><td class="num">' + fmt(p.episodes_heard) + '</td><td class="num">' + fmt(p.cards) + '</td><td class="num">' + fmt(p.m21_visits) + '</td>' +
-              '<td>' + when(p.last_active) + '</td><td>' + status + '</td><td>' + esc(p.suggested_email || '') + '</td></tr>';
+              '<td>' + when(p.last_active) + '</td><td>' + status + '</td><td>' + sent + '</td><td>' + back + '</td><td>' + esc(p.suggested_email || '') + '</td></tr>';
           }).join('') + '</tbody></table>' : '<div class="empty">Nobody here for this period yet</div>';
       };
       $('pq').addEventListener('input', function () { peopleQuery = this.value; draw(); });
@@ -641,14 +657,16 @@
       return (d.people || []).filter(function (p) {
         if (peopleFilter === 'inactive' && !p.inactive_48h) return false;
         if (peopleFilter === 'remind' && !p.suggested_email) return false;
+        if (peopleFilter === 'emailed' && !p.last_email_at) return false;
+        if (peopleFilter === 'notback' && (!p.last_email_at || p.came_back_at)) return false;
         if (peopleFilter === 'almost' && !/^(09|10)/.test(p.furthest_step || '')) return false;
         if (peopleFilter === 'bought' && !p.bought_at) return false;
         if (!q) return true;
-        return [p.email, p.link, p.furthest_step, p.suggested_email].join(' ').toLowerCase().indexOf(q) >= 0;
+        return [p.email, p.link, p.furthest_step, p.suggested_email, p.last_email].join(' ').toLowerCase().indexOf(q) >= 0;
       });
     }
     function downloadCSV(rows) {
-      var head = ['email', 'link', 'furthest_step', 'mirrors_heard', 'episodes_heard', 'cards', 'm21_visits', 'last_mirror', 'last_episode', 'first_seen', 'last_active', 'hours_inactive', 'inactive_48h', 'bought_at', 'unsubscribed', 'suggested_email'];
+      var head = ['email', 'link', 'furthest_step', 'mirrors_heard', 'episodes_heard', 'cards', 'm21_visits', 'last_mirror', 'last_episode', 'first_seen', 'last_active', 'hours_inactive', 'inactive_48h', 'bought_at', 'unsubscribed', 'last_email', 'last_email_at', 'emails_sent', 'came_back_at', 'came_back_from_email', 'suggested_email'];
       var cell = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       var csv = [head.join(',')].concat(rows.map(function (p) { return head.map(function (h) { return cell(p[h]); }).join(','); })).join('\n');
       var a = document.createElement('a');
@@ -720,6 +738,14 @@
           last_active: new Date(Date.now() - h * 3600000).toISOString(), hours_inactive: h, inactive_48h: h >= 48, bought_at: bought ? new Date(Date.now() - h * 3600000).toISOString() : null,
           unsubscribed: false, suggested_email: !inactive ? null : /^(09|10)/.test(step) ? 'almost: saw LET’S FOLLOW THROUGH, didn’t tap' : mh >= 12 ? 'congrats: all 12 Mirrors (podcast next)' : 'come back: Mirror ' + pad2(mh || 1) });
       }
+      // reminder emails: about 6 in 10 got one; half of those came back, some through the email's button
+      var mails = ['Welcome', 'We’re still here', 'Strong start', 'A habit starting', 'One minute for you', 'Nudge card #1'];
+      list.forEach(function (p) {
+        if (r() > 0.6) return;
+        var ago = 2 + r() * 24 * 6, sentAt = Date.now() - ago * 3600000;
+        p.last_email = mails[Math.floor(r() * mails.length)]; p.last_email_at = new Date(sentAt).toISOString(); p.emails_sent = 1 + Math.floor(r() * 3);
+        if (r() < 0.5) { p.came_back_at = new Date(sentAt + r() * ago * 3600000).toISOString(); p.came_back_from_email = r() < 0.6; }
+      });
       list.sort(function (a, b) { return a.hours_inactive - b.hours_inactive; });
       // who's listening: Mirrors from a random first one onwards, the podcast from episode 1
       var range = function (from, k) { var a = [], j; for (j = 0; j < k; j++) a.push(((from - 1 + j) % 12) + 1); return a; };
@@ -733,7 +759,10 @@
         kpis: { people: people, landing_only: Math.round(people * 0.8), new_people: newp, returning: ret, reached_0_40: reached, new_emails: emails, mirrors_finished: Math.round(emails * 2.6),
                 episodes_finished: Math.round(emails * 1.1), cards: Math.round(emails * 5.5), m21_visits: m21v, follow_taps: taps, purchases: buys, revenue: buys * 3999 },
         daily: daily,
-        funnel: fs.map(function (s, j) { return { step: s, people: fv[j] }; }),
+        // + Kevin's intro as step 2 (between opening the app and opening a Mirror)
+        funnel: fs.map(function (s, j) { return { step: s, people: fv[j] }; }).slice(0, 1)
+          .concat([{ step: 'Watched Kevin’s intro', people: Math.round(people * 0.82) }])
+          .concat(fs.slice(1).map(function (s, j) { return { step: s, people: fv[j + 1] }; })),
         stopped: ss.map(function (s, j) { return { step: s, stopped: sv[j], everyone: fv[[0, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14][j]] }; }),
         listeners: listeners,
         mirrors: mirrors,
